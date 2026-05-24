@@ -84,14 +84,38 @@ class MathVQADataset(Dataset[MathVQASample]):
         self.split = split
         self.max_samples = max_samples
 
-        # TODO: implement loading/filtering.
-        # Hint: use load_jsonl(self.manifest_path).
-        raise NotImplementedError("Implement MathVQADataset.__init__")
+        # Load the whole manifest
+        all_rows = load_jsonl(self.manifest_path)
+
+        # Filter by split
+        self.rows = [row for row in all_rows if row.get("split") == self.split]
+
+        # Apply max_samples limit (after filtering)
+        if self.max_samples is not None and self.max_samples > 0:
+            self.rows = self.rows[: self.max_samples]
 
     def __len__(self) -> int:
-        # TODO: return number of filtered rows.
-        raise NotImplementedError("Implement MathVQADataset.__len__")
+        return len(self.rows)
 
     def __getitem__(self, idx: int) -> MathVQASample:
-        # TODO: construct and return MathVQASample.
-        raise NotImplementedError("Implement MathVQADataset.__getitem__")
+        row = self.rows[idx]
+
+        # Resolve image path (relative to the manifest's directory)
+        img_path = self.root / row["image"]
+        image = Image.open(img_path).convert("RGB")
+
+        question = sanitize_question(row["question"])
+        options = row["options"]
+        answer = row["answer"]
+        subject = row["subject"]
+        source = row.get("source", "unknown")
+
+        return MathVQASample(
+            id=row["id"],
+            image=image,
+            question=question,
+            options=options,
+            answer=answer,
+            subject=subject,
+            source=source,
+        )
